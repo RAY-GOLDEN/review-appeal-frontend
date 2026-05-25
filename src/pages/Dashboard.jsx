@@ -16,6 +16,11 @@ const CONFIDENCE_COLORS = {
   LOW: 'var(--danger)',
 }
 
+function authHeaders() {
+  const token = localStorage.getItem('token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 export default function Dashboard({ user, setUser }) {
   const [locations, setLocations] = useState([])
   const [selectedLocation, setSelectedLocation] = useState('')
@@ -31,7 +36,7 @@ export default function Dashboard({ user, setUser }) {
   const [locError, setLocError] = useState(null)
 
   useEffect(() => {
-    fetch(`${API}/api/locations`, { credentials: 'include' })
+    fetch(`${API}/api/locations`, { headers: authHeaders() })
       .then(r => r.json())
       .then(data => {
         if (data.locations) setLocations(data.locations)
@@ -45,7 +50,7 @@ export default function Dashboard({ user, setUser }) {
     setLoadingReviews(true)
     setReviews([])
     fetch(`${API}/api/reviews?locationName=${encodeURIComponent(selectedLocation)}&threshold=${threshold}`, {
-      credentials: 'include'
+      headers: authHeaders()
     })
       .then(r => r.json())
       .then(data => {
@@ -56,7 +61,7 @@ export default function Dashboard({ user, setUser }) {
   }
 
   function loadHistory() {
-    fetch(`${API}/api/appeals/history`, { credentials: 'include' })
+    fetch(`${API}/api/appeals/history`, { headers: authHeaders() })
       .then(r => r.json())
       .then(data => setHistory(data.appeals || []))
   }
@@ -71,8 +76,7 @@ export default function Dashboard({ user, setUser }) {
     try {
       const res = await fetch(`${API}/api/analyze`, {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ reviewText: review.text, rating: review.rating, reviewId: review.reviewId })
       })
       const data = await res.json()
@@ -91,8 +95,7 @@ export default function Dashboard({ user, setUser }) {
     try {
       await fetch(`${API}/api/appeal`, {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
           locationName: selectedLocation,
           reviewId: review.reviewId,
@@ -106,7 +109,8 @@ export default function Dashboard({ user, setUser }) {
   }
 
   async function logout() {
-    await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' })
+    await fetch(`${API}/auth/logout`, { method: 'POST', headers: authHeaders() })
+    localStorage.removeItem('token')
     setUser(null)
   }
 
